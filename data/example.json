@@ -1,0 +1,21 @@
+{
+  "id": "ex_001",
+  "prompt": "Email para un cliente recordando una reunión y agradeciendo su tiempo.",
+  "hard": {
+    "min_len": 120,
+    "max_len": 280,
+    "required_words": ["reunión", "gracias"],
+    "forbidden_words": ["urgente", "obligatorio"],
+    "language": "es"
+  },
+  "soft": {
+    "tone": "formal",
+    "intent": "recordar y agradecer",
+    "weights": {
+      "tone": 0.4,
+      "intent": 0.4,
+      "coherence": 0.1,
+      "naturalness": 0.1
+    }
+  }
+}

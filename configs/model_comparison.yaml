@@ -1,0 +1,50 @@
+# Estudio comparativo de MODELOS (mismo solver, distintos LLMs).
+#
+# Responde la pregunta de investigación de la profesora:
+#   "¿Necesitamos un modelo grande o uno pequeño es suficiente?"
+#
+# Para ejecutarlo necesitas tener los modelos descargados en LM Studio
+# y cargados secuencialmente (LM Studio sólo sirve uno a la vez por defecto;
+# basta con cambiar el modelo cargado entre runs, o usar dos puertos).
+
+llm:
+  # Parámetros compartidos por todos los modelos (la única variable es el modelo)
+  temperature_gen: 0.9
+  temperature_judge: 0.0
+  use_cache: true
+
+solver:
+  # Solver fijo para que la única variable sea el modelo
+  type: beam
+  beam_width: 4
+  max_iter: 5
+  threshold: 0.85
+  repair_attempts: 2
+
+dataset: data/benchmark.jsonl
+output_dir: experiments/results/model_comparison
+n_seeds: 3
+
+# Lista de modelos a comparar. Identificadores tal como aparecen en LM Studio.
+# Cargar uno a la vez en LM Studio y ejecutar el script — registra cada uno
+# y al final compara distribuciones de utilidad, HCR y latencia.
+models:
+  - name: tiny_1b
+    id: lm_studio/llama-3.2-1b-instruct
+    approx_params_b: 1.2
+    approx_ram_gb: 1.5
+
+  - name: small_3b
+    id: lm_studio/llama-3.2-3b-instruct
+    approx_params_b: 3.2
+    approx_ram_gb: 2.5
+
+  - name: medium_7b
+    id: lm_studio/qwen2.5-7b-instruct
+    approx_params_b: 7.6
+    approx_ram_gb: 5.0
+
+  - name: phi3_mini
+    id: lm_studio/phi-3-mini-4k-instruct
+    approx_params_b: 3.8
+    approx_ram_gb: 2.8

@@ -1,0 +1,66 @@
+# Estudio comparativo de SOLVERS (mismo modelo, distintos algoritmos).
+# experiments/run_benchmark.py ejecuta TODAS estas configuraciones sobre el dataset.
+
+llm:
+  generator: lm_studio/llama-3.2-3b-instruct
+  judge:     lm_studio/llama-3.2-3b-instruct
+  temperature_gen: 0.9
+  temperature_judge: 0.0
+  use_cache: true
+
+dataset: data/benchmark.jsonl
+output_dir: experiments/results
+n_seeds: 3              # ejecuciones por instancia para significancia estadística
+
+configurations:
+  - name: baseline_naive
+    type: naive
+    n_initial: 1
+
+  - name: generate_and_test
+    type: naive
+    n_initial: 8
+
+  - name: beam_k2
+    type: beam
+    beam_width: 2
+    max_iter: 5
+    threshold: 0.85
+
+  - name: beam_k4
+    type: beam
+    beam_width: 4
+    max_iter: 5
+    threshold: 0.85
+
+  - name: beam_k8
+    type: beam
+    beam_width: 8
+    max_iter: 5
+    threshold: 0.85
+
+  - name: self_refine
+    type: self_refine
+    max_iter: 5
+    threshold: 0.85
+
+  - name: beam_repair_full
+    type: beam
+    beam_width: 4
+    max_iter: 5
+    threshold: 0.85
+    repair_attempts: 3
+
+  - name: tot
+    type: tot
+    branching: 3
+    depth: 3
+    threshold: 0.85
+
+  - name: simulated_annealing
+    type: simulated_annealing
+    t0: 1.0
+    alpha: 0.9
+    max_iter: 20
+    threshold_utility: 0.9
+    seed: 42

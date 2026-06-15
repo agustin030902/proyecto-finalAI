@@ -1,0 +1,35 @@
+# Configuración por defecto — LM Studio local (recomendación de la profesora).
+#
+# Antes de ejecutar:
+#   1) Abrir LM Studio.
+#   2) Descargar un modelo (por defecto: Llama-3.2-3B-Instruct GGUF Q4_K_M).
+#   3) Pestaña "Developer" → arrancar el servidor en localhost:1234.
+#   4) El identificador del modelo debe coincidir EXACTAMENTE con el que
+#      muestra LM Studio en la pestaña del servidor.
+
+llm:
+  # LM Studio (recomendado). Ajusta el nombre si tu modelo es distinto.
+  generator: lm_studio/llama-3.2-3b-instruct
+  judge:     lm_studio/llama-3.2-3b-instruct
+
+  # Alternativas (descomentar la que prefieras):
+  # generator: ollama/llama3.2:3b
+  # judge:     ollama/llama3.2:3b
+  # generator: groq/llama-3.3-70b-versatile
+  # judge:     groq/llama-3.1-8b-instant
+
+  temperature_gen: 0.9
+  temperature_judge: 0.0
+  use_cache: true
+
+solver:
+  type: beam            # beam | tot | self_refine | naive | simulated_annealing
+  beam_width: 4
+  max_iter: 5
+  threshold: 0.85
+  n_initial: 4
+  repair_attempts: 2
+
+logging:
+  level: INFO
+  file: experiments/results/run.log

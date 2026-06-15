@@ -1,67 +1,7 @@
 # Proyecto Final IA — Generación de Mensajes bajo Restricciones Estructurales
 
 > Proyecto #8 — Inteligencia Artificial 2025/2026
-> Autora: Dayana Cudeiro
 
-📄 **Entregables:**
-- Código fuente — este repositorio.
-- **[Informe técnico — `docs/INFORME_TECNICO.md`](docs/INFORME_TECNICO.md)**
-- **[Descripción del dataset — `docs/DATASET.md`](docs/DATASET.md)**
-
----
-
-## 0. Cumplimiento del PDF de orientación
-
-Mapeo directo de cada requisito del PDF a su ubicación en el proyecto:
-
-### Código fuente (entregable 1)
-
-| Requisito del PDF | Ubicación |
-|---|---|
-| Dataset | [`data/benchmark.jsonl`](data/benchmark.jsonl), [`data/benchmark_full.jsonl`](data/benchmark_full.jsonl) (150), [`data/generate_dataset.py`](data/generate_dataset.py) |
-| Implementación completa del sistema | [`src/`](src/), [`llm/`](llm/), [`solver/`](solver/), [`validation/`](validation/), [`experiments/`](experiments/) |
-| Instrucciones de ejecución | §6 y §8 de este README |
-| Configuración del uso del LLM | [`configs/`](configs/), §5 de este README, [`llm/client.py`](llm/client.py) |
-
-### Informe técnico (entregable 2)
-
-Todo en [`docs/INFORME_TECNICO.md`](docs/INFORME_TECNICO.md):
-
-| Requisito del PDF | Sección del informe |
-|---|---|
-| Descripción del problema | §1 |
-| Modelado formal | §2 |
-| Descripción del dataset + justificación | §3 + [`docs/DATASET.md`](docs/DATASET.md) |
-| Diseño del algoritmo | §4 |
-| Rol del LLM en el sistema | §5 |
-| Metodología experimental | §6 |
-| Resultados y análisis | §7 |
-| Limitaciones y mejoras | §8 |
-
-### Diseño experimental (página 2 del PDF)
-
-| Requisito del PDF | Implementación |
-|---|---|
-| Conjunto de instancias de prueba (generadas) | 30 semillas + 150 variantes en [`data/`](data/), proceso descrito en [`docs/DATASET.md`](docs/DATASET.md) |
-| Comparación entre configuraciones / variantes | 9 solvers en [`configs/experiments.yaml`](configs/experiments.yaml) + 4 modelos en [`configs/model_comparison.yaml`](configs/model_comparison.yaml) |
-| Análisis del comportamiento del sistema | [`experiments/analyze.py`](experiments/analyze.py) (Wilcoxon), [`experiments/monte_carlo.py`](experiments/monte_carlo.py) (IC 95%), [`experiments/model_comparison.py`](experiments/model_comparison.py) |
-
-### Indicaciones específicas de la profesora (WhatsApp)
-
-| Indicación | Implementación |
-|---|---|
-| "levantar lmstudio local" | [`llm/client.py`](llm/client.py) detecta `lm_studio/` y conecta a `localhost:1234/v1` |
-| "utilizar otros modelos de lenguaje" | [`configs/model_comparison.yaml`](configs/model_comparison.yaml) lista 4 modelos (1B, 3B, 3.8B, 7B) |
-| "analizar si necesita modelo grande o pequeño" | [`experiments/model_comparison.py`](experiments/model_comparison.py) responde Q2 con gráficos `fig_size_vs_utility.png` |
-
-### Componente de simulación (indicación adicional)
-
-| Aspecto | Implementación |
-|---|---|
-| Simulated Annealing (Metropolis-Hastings + cooling) | [`solver/simulated_annealing.py`](solver/simulated_annealing.py) |
-| Monte Carlo (caracterización de distribución) | [`experiments/monte_carlo.py`](experiments/monte_carlo.py) |
-
----
 
 ## 1. Resumen ejecutivo
 
@@ -177,7 +117,7 @@ Para k=4, T=5 → unas ~100 llamadas por instancia.
 
 ### 5.1. ¿Qué backend usar?
 
-Siguiendo la recomendación de la profesora, **LM Studio** es la opción principal.
+**LM Studio** es la opción principal.
 Análisis comparativo:
 
 | Criterio | LM Studio | Ollama | Groq/APIs |
