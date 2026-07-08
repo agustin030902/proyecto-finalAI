@@ -341,9 +341,31 @@ checklist de restricciones duras y las puntuaciones del judge. Solo usa la
 librería estándar de Python — no requiere dependencias extra.
 
 ```bash
-# Con LM Studio corriendo (lms server start --port 1234):
+# 1) Arrancar LM Studio (si no está ya corriendo)
+lms server start --port 1234
+
+# 2) ¿La demo ya está levantada? Si responde JSON, ya está arriba
+curl http://localhost:8000/api/health
+
+# 3a) Si ya corre → solo abrir el navegador
+open http://localhost:8000
+
+# 3b) Si NO corre → levantarla desde la raíz del proyecto
 python -m webapp.server            # → http://localhost:8000
 ```
+
+> **Si da `OSError: [Errno 48] Address already in use`**: la demo ya está
+> corriendo de una sesión anterior (no se puede levantar dos veces en el mismo
+> puerto). Basta con abrir http://localhost:8000. Para apagar la que quedó de
+> fondo:
+>
+> ```bash
+> lsof -nP -iTCP:8000 -sTCP:LISTEN   # muestra el PID del proceso
+> kill <PID>
+> ```
+>
+> O levantarla en otro puerto: `python -m webapp.server --port 8001`.
+> Para cerrarla cuando corre en la terminal: `Ctrl+C`.
 
 Incluye las 30 instancias del benchmark como ejemplos precargados y un
 historial de la sesión para comparar solvers sobre la misma instancia.
