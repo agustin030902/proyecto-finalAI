@@ -253,6 +253,9 @@ proyecto-final-ia/
 │   ├── hard.py                     ← validador determinista (regex con \b)
 │   ├── soft.py                     ← re-exporta judge
 │   └── metrics.py                  ← HCR, SCS, U_total, DivIndex, aggregate
+├── webapp/
+│   ├── server.py                   ← demo web (HTTP stdlib, sin dependencias)
+│   └── index.html                  ← interfaz para jugar con el sistema
 ├── experiments/
 │   ├── run_benchmark.py            ← benchmark comparativo de solvers
 │   ├── monte_carlo.py              ← simulación MC: distribución de U(M)
@@ -329,6 +332,21 @@ python -m experiments.model_comparison --analyze
 ```bash
 pytest tests/ -v
 ```
+
+### 8.6. Demo web interactiva
+
+Interfaz para probar el sistema a mano: definir restricciones, elegir solver
+(con sus hiperparámetros) y ver el mensaje generado con su utilidad, el
+checklist de restricciones duras y las puntuaciones del judge. Solo usa la
+librería estándar de Python — no requiere dependencias extra.
+
+```bash
+# Con LM Studio corriendo (lms server start --port 1234):
+python -m webapp.server            # → http://localhost:8000
+```
+
+Incluye las 30 instancias del benchmark como ejemplos precargados y un
+historial de la sesión para comparar solvers sobre la misma instancia.
 
 ---
 

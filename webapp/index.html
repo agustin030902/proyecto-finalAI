@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generador de mensajes bajo restricciones — demo</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --ink: #1a1f28; --muted: #667085;
+    --line: #e4e7ec; --accent: #2563eb; --accent-soft: #dbeafe;
+    --ok: #15803d; --ok-bg: #ecfdf3; --bad: #b42318; --bad-bg: #fef3f2;
+    --track: #eef1f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101319; --card: #191e27; --ink: #e8eaee; --muted: #98a2b3;
+      --line: #2a3140; --accent: #60a5fa; --accent-soft: #1e3a5f;
+      --ok: #6ce9a6; --ok-bg: #123527; --bad: #f97066; --bad-bg: #3b1a18;
+      --track: #232937;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 14px 22px; background: var(--card); border-bottom: 1px solid var(--line);
+  }
+  header h1 { font-size: 17px; margin: 0; font-weight: 650; }
+  .badge {
+    font-size: 12.5px; padding: 3px 10px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--muted);
+  }
+  .badge.on  { color: var(--ok);  background: var(--ok-bg);  border-color: transparent; }
+  .badge.off { color: var(--bad); background: var(--bad-bg); border-color: transparent; }
+  main {
+    display: grid; grid-template-columns: minmax(330px, 430px) 1fr;
+    gap: 18px; padding: 18px 22px; max-width: 1280px; margin: 0 auto;
+  }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 18px;
+  }
+  h2 { font-size: 13px; margin: 0 0 10px; text-transform: uppercase;
+       letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input, textarea, select {
+    width: 100%; padding: 8px 10px; border-radius: 8px; font: inherit;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  }
+  textarea { resize: vertical; min-height: 74px; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13.5px; }
+  .check input { width: auto; }
+  button.primary {
+    width: 100%; margin-top: 16px; padding: 11px; border: 0; border-radius: 9px;
+    background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  button.primary:disabled { opacity: .55; cursor: wait; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* resultado */
+  .hero { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .hero .num { font-size: 44px; font-weight: 700; letter-spacing: -0.02em; }
+  .hero .cap { color: var(--muted); font-size: 13px; }
+  .status { font-size: 13.5px; font-weight: 600; padding: 4px 12px; border-radius: 999px; }
+  .status.ok  { color: var(--ok);  background: var(--ok-bg); }
+  .status.bad { color: var(--bad); background: var(--bad-bg); }
+  .msg {
+    margin-top: 14px; padding: 14px 16px; border-radius: 10px;
+    background: var(--bg); border: 1px solid var(--line); white-space: pre-wrap;
+  }
+  .msgmeta { display: flex; justify-content: space-between; align-items: center;
+             margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+  .copy { background: none; border: 1px solid var(--line); color: var(--muted);
+          border-radius: 7px; padding: 3px 10px; font-size: 12.5px; cursor: pointer; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 16px; }
+  @media (max-width: 700px) { .cols { grid-template-columns: 1fr; } }
+  ul.checks { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+  ul.checks li { display: flex; gap: 8px; padding: 4px 0; align-items: baseline; }
+  ul.checks .ic { font-weight: 700; }
+  ul.checks .pass .ic { color: var(--ok); }
+  ul.checks .fail .ic { color: var(--bad); }
+  .meter { margin: 9px 0; }
+  .meter .lbl { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 3px; }
+  .meter .lbl .val { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .meter .track { height: 6px; border-radius: 4px; background: var(--track); }
+  .meter .fill  { height: 6px; border-radius: 4px; background: var(--accent); min-width: 2px; }
+  .meta { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 16px;
+          padding-top: 12px; border-top: 1px solid var(--line);
+          font-size: 12.5px; color: var(--muted); }
+  .meta b { color: var(--ink); font-weight: 600; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; padding: 5px 8px;
+       border-bottom: 1px solid var(--line); }
+  td { padding: 5px 8px; border-bottom: 1px solid var(--line);
+       font-variant-numeric: tabular-nums; }
+  .spin {
+    display: none; margin-top: 14px; color: var(--muted); font-size: 13.5px;
+  }
+  .spin.on { display: flex; align-items: center; gap: 10px; }
+  .spin::before {
+    content: ""; width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid var(--line); border-top-color: var(--accent);
+    animation: r 0.8s linear infinite;
+  }
+  @keyframes r { to { transform: rotate(360deg); } }
+  .error { display: none; margin-top: 14px; padding: 10px 14px; border-radius: 9px;
+           background: var(--bad-bg); color: var(--bad); font-size: 13.5px; }
+  .placeholder { color: var(--muted); font-size: 14px; padding: 30px 0; text-align: center; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Generador de mensajes bajo restricciones</h1>
+  <span class="badge" id="model-badge">modelo: …</span>
+  <span class="badge" id="lm-badge">LM Studio: comprobando…</span>
+</header>
+
+<main>
+  <!-- ══════════ FORMULARIO ══════════ -->
+  <section class="card">
+    <h2>Definir la instancia</h2>
+
+    <label for="example">Cargar un ejemplo del benchmark (opcional)</label>
+    <select id="example"><option value="">— instancia propia —</option></select>
+
+    <label for="prompt">¿Qué mensaje necesitas? (prompt)</label>
+    <textarea id="prompt" placeholder="Ej.: Escribe un mensaje para agradecer a un cliente por su compra y ofrecerle ayuda."></textarea>
+
+    <div class="row">
+      <div><label for="minlen">Longitud mínima (caracteres)</label>
+        <input id="minlen" type="number" min="1" value="40"></div>
+      <div><label for="maxlen">Longitud máxima</label>
+        <input id="maxlen" type="number" min="10" value="280"></div>
+    </div>
+
+    <label for="req">Palabras obligatorias (separadas por coma)</label>
+    <input id="req" placeholder="gracias, compra">
+    <label for="forb">Palabras prohibidas (separadas por coma)</label>
+    <input id="forb" placeholder="urgente, gratis">
+
+    <div class="row">
+      <div><label for="tone">Tono</label>
+        <input id="tone" value="formal" list="tones">
+        <datalist id="tones">
+          <option>formal</option><option>informal</option><option>amigable</option>
+          <option>profesional</option><option>persuasivo</option>
+          <option>empático</option><option>diplomático</option>
+        </datalist></div>
+      <div><label for="intent">Intención</label>
+        <input id="intent" placeholder="agradecer" value="agradecer"></div>
+    </div>
+
+    <label for="solver">Solver</label>
+    <select id="solver">
+      <option value="beam" selected>Beam Search + Repair (recomendado)</option>
+      <option value="simulated_annealing">Simulated Annealing (mejor en difíciles, lento)</option>
+      <option value="tot">Tree of Thoughts</option>
+      <option value="self_refine">Self-Refine</option>
+      <option value="naive">Naive zero-shot (baseline)</option>
+    </select>
+
+    <div id="p-beam" class="row3 params">
+      <div><label>Ancho (k)</label><input id="beam_width" type="number" min="1" max="8" value="4"></div>
+      <div><label>Iteraciones</label><input id="beam_iter" type="number" min="1" max="10" value="5"></div>
+      <div><label>Repair</label><input id="beam_repair" type="number" min="0" max="3" value="2"></div>
+    </div>
+    <div id="p-sa" class="row3 params" hidden>
+      <div><label>T₀</label><input id="sa_t0" type="number" step="0.1" value="1.0"></div>
+      <div><label>α (cooling)</label><input id="sa_alpha" type="number" step="0.05" value="0.9"></div>
+      <div><label>Iteraciones</label><input id="sa_iter" type="number" min="1" max="30" value="20"></div>
+    </div>
+    <div id="p-tot" class="row3 params" hidden>
+      <div><label>Branching</label><input id="tot_b" type="number" min="1" max="5" value="3"></div>
+      <div><label>Profundidad</label><input id="tot_d" type="number" min="1" max="5" value="3"></div>
+      <div><label>Repair</label><input id="tot_repair" type="number" min="0" max="3" value="2"></div>
+    </div>
+    <div id="p-refine" class="row params" hidden>
+      <div><label>Iteraciones</label><input id="ref_iter" type="number" min="1" max="10" value="5"></div>
+      <div><label>Repair</label><input id="ref_repair" type="number" min="0" max="3" value="2"></div>
+    </div>
+    <div id="p-naive" class="row params" hidden>
+      <div><label>Nº candidatos</label><input id="naive_n" type="number" min="1" max="10" value="1"></div>
+    </div>
+
+    <div class="check">
+      <input id="cache" type="checkbox">
+      <label for="cache" style="margin:0">Usar caché LLM (misma entrada → misma salida)</label>
+    </div>
+
+    <button class="primary" id="go">Generar mensaje</button>
+    <div class="spin" id="spin">Buscando solución… <span id="elapsed">0 s</span></div>
+    <div class="error" id="error"></div>
+    <p class="hint">La búsqueda hace varias llamadas al LLM local: entre ~3 s (easy con beam)
+    y varios minutos (Simulated Annealing en instancias difíciles).</p>
+  </section>
+
+  <!-- ══════════ RESULTADO ══════════ -->
+  <section>
+    <div class="card" id="result-card">
+      <h2>Resultado</h2>
+      <div class="placeholder" id="placeholder">
+        Define la instancia (o carga un ejemplo del benchmark) y pulsa <b>Generar mensaje</b>.
+      </div>
+      <div id="result" hidden>
+        <div class="hero">
+          <div><span class="num" id="utility">—</span></div>
+          <div class="cap">utilidad U(M) ∈ [0, 1]</div>
+          <span class="status" id="hstatus"></span>
+        </div>
+        <div class="msg" id="msg"></div>
+        <div class="msgmeta">
+          <span id="chars"></span>
+          <button class="copy" id="copy">Copiar</button>
+        </div>
+        <div class="cols">
+          <div>
+            <h2>Restricciones duras</h2>
+            <ul class="checks" id="hardlist"></ul>
+          </div>
+          <div>
+            <h2>Restricciones blandas (LLM-judge)</h2>
+            <div id="softbars"></div>
+          </div>
+        </div>
+        <div class="meta" id="meta"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px" id="histcard" hidden>
+      <h2>Historial de esta sesión</h2>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>#</th><th>Solver</th><th>¿Válido?</th><th>Utilidad</th>
+        <th>Iter.</th><th>Llamadas LLM</th><th>Latencia</th></tr></thead>
+        <tbody id="hist"></tbody>
+      </table></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let examples = [], histN = 0;
+
+/* ---------- estado del backend ---------- */
+fetch("/api/health").then(r => r.json()).then(h => {
+  $("model-badge").textContent = "modelo: " + h.model.replace("lm_studio/", "");
+  const b = $("lm-badge");
+  b.textContent = h.lmstudio ? "LM Studio: ● conectado" : "LM Studio: ○ apagado";
+  b.className = "badge " + (h.lmstudio ? "on" : "off");
+}).catch(() => {});
+
+/* ---------- ejemplos del benchmark ---------- */
+fetch("/api/examples").then(r => r.json()).then(list => {
+  examples = list;
+  for (const ex of list) {
+    const o = document.createElement("option");
+    o.value = ex.id;
+    o.textContent = `${ex.id} (${ex.difficulty}) — ${ex.soft.intent || ex.prompt.slice(0, 40)}`;
+    $("example").appendChild(o);
+  }
+});
+$("example").addEventListener("change", e => {
+  const ex = examples.find(x => x.id === e.target.value);
+  if (!ex) return;
+  $("prompt").value = ex.prompt;
+  $("minlen").value = ex.hard.min_len;
+  $("maxlen").value = ex.hard.max_len;
+  $("req").value  = (ex.hard.required_words  || []).join(", ");
+  $("forb").value = (ex.hard.forbidden_words || []).join(", ");
+  $("tone").value = ex.soft.tone; $("intent").value = ex.soft.intent;
+});
+
+/* ---------- panel de parámetros por solver ---------- */
+const panels = { beam: "p-beam", simulated_annealing: "p-sa", tot: "p-tot",
+                 self_refine: "p-refine", naive: "p-naive" };
+$("solver").addEventListener("change", e => {
+  document.querySelectorAll(".params").forEach(p => p.hidden = true);
+  $(panels[e.target.value]).hidden = false;
+});
+
+function solverCfg() {
+  const t = $("solver").value, n = id => Number($(id).value);
+  if (t === "beam") return { type: t, beam_width: n("beam_width"),
+    max_iter: n("beam_iter"), repair_attempts: n("beam_repair"), threshold: 0.85 };
+  if (t === "simulated_annealing") return { type: t, t0: n("sa_t0"),
+    alpha: n("sa_alpha"), max_iter: n("sa_iter"), repair_attempts: 2 };
+  if (t === "tot") return { type: t, branching: n("tot_b"), depth: n("tot_d"),
+    repair_attempts: n("tot_repair"), threshold: 0.85 };
+  if (t === "self_refine") return { type: t, max_iter: n("ref_iter"),
+    repair_attempts: n("ref_repair"), threshold: 0.85 };
+  return { type: t, n_initial: n("naive_n") };
+}
+
+const words = v => v.split(",").map(w => w.trim().toLowerCase()).filter(Boolean);
+const hasWord = (text, w) => {
+  try { return new RegExp(`(?<![\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "iu").test(text); }
+  catch { return text.toLowerCase().includes(w); }
+};
+
+/* ---------- generar ---------- */
+let timer = null;
+$("go").addEventListener("click", async () => {
+  const prompt = $("prompt").value.trim();
+  if (!prompt) { $("prompt").focus(); return; }
+  const payload = {
+    prompt,
+    hard: { min_len: Number($("minlen").value), max_len: Number($("maxlen").value),
+            required_words: words($("req").value), forbidden_words: words($("forb").value),
+            language: "es" },
+    soft: { tone: $("tone").value.trim() || "neutral", intent: $("intent").value.trim() },
+    solver: solverCfg(),
+    use_cache: $("cache").checked,
+  };
+  $("go").disabled = true; $("error").style.display = "none";
+  $("spin").classList.add("on");
+  const t0 = Date.now();
+  timer = setInterval(() => $("elapsed").textContent = Math.round((Date.now() - t0) / 1000) + " s", 500);
+  try {
+    const r = await fetch("/api/solve", { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "error del servidor");
+    render(data, payload);
+  } catch (err) {
+    $("error").textContent = "Error: " + err.message +
+      " — ¿está corriendo LM Studio? (lms server start --port 1234)";
+    $("error").style.display = "block";
+  } finally {
+    clearInterval(timer); $("spin").classList.remove("on"); $("go").disabled = false;
+  }
+});
+
+/* ---------- render del resultado ---------- */
+const SOFT_LABELS = { tone: "Tono", intent: "Intención",
+                      coherence: "Coherencia", naturalness: "Naturalidad" };
+
+function render(d, payload) {
+  $("placeholder").hidden = true; $("result").hidden = false;
+  $("utility").textContent = d.utility.toFixed(3);
+  const st = $("hstatus");
+  st.textContent = d.hard_ok ? "✓ cumple las restricciones duras" : "✗ viola restricciones duras";
+  st.className = "status " + (d.hard_ok ? "ok" : "bad");
+  $("msg").textContent = d.text || "(sin texto)";
+  const len = (d.text || "").length;
+  $("chars").textContent = `${len} caracteres (límite: ${payload.hard.min_len}–${payload.hard.max_len})`;
+
+  /* checklist de duras */
+  const ul = $("hardlist"); ul.innerHTML = "";
+  const li = (ok, txt) => {
+    const el = document.createElement("li");
+    el.className = ok ? "pass" : "fail";
+    el.innerHTML = `<span class="ic">${ok ? "✓" : "✗"}</span><span>${txt}</span>`;
+    ul.appendChild(el);
+  };
+  li(len >= payload.hard.min_len && len <= payload.hard.max_len,
+     `Longitud ${payload.hard.min_len}–${payload.hard.max_len} (tiene ${len})`);
+  for (const w of payload.hard.required_words) li(hasWord(d.text, w), `Incluye «${w}»`);
+  for (const w of payload.hard.forbidden_words) li(!hasWord(d.text, w), `Evita «${w}»`);
+  for (const v of d.violations || []) li(false, v);
+
+  /* medidores de blandas */
+  const sb = $("softbars"); sb.innerHTML = "";
+  const scores = d.soft_scores || {};
+  if (!Object.keys(scores).length)
+    sb.innerHTML = '<p class="hint">Sin puntuaciones (el candidato no superó las restricciones duras).</p>';
+  for (const [k, v] of Object.entries(scores)) {
+    const m = document.createElement("div"); m.className = "meter";
+    m.innerHTML = `<div class="lbl"><span>${SOFT_LABELS[k] || k}</span>
+      <span class="val">${Number(v).toFixed(2)}</span></div>
+      <div class="track"><div class="fill" style="width:${Math.round(v * 100)}%"></div></div>`;
+    sb.appendChild(m);
+  }
+
+  $("meta").innerHTML =
+    `<span>solver: <b>${d.solver}</b></span><span>modelo: <b>${d.model.replace("lm_studio/","")}</b></span>` +
+    `<span>iteraciones: <b>${d.iterations}</b></span><span>llamadas LLM: <b>${d.llm_calls}</b></span>` +
+    `<span>latencia: <b>${d.latency_s} s</b></span>`;
+
+  /* historial */
+  $("histcard").hidden = false;
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td>${++histN}</td><td>${d.solver}</td>` +
+    `<td>${d.hard_ok ? "✓ sí" : "✗ no"}</td><td>${d.utility.toFixed(3)}</td>` +
+    `<td>${d.iterations}</td><td>${d.llm_calls}</td><td>${d.latency_s} s</td>`;
+  $("hist").prepend(tr);
+}
+
+$("copy").addEventListener("click", () =>
+  navigator.clipboard.writeText($("msg").textContent));
+</script>
+</body>
+</html>
