@@ -130,8 +130,8 @@ Análisis comparativo:
 | Reproducibilidad offline | ✅ | ✅ | ❌ |
 | Compat. macOS / Windows | ✅ ambos | ✅ ambos | ✅ ambos |
 
-**Conclusión:** **LM Studio** es óptimo para defender el proyecto porque (a) tiene
-GUI para mostrar al profesor en vivo, (b) cambiar modelos es trivial — útil para
+**Conclusión:** **LM Studio** es óptimo para este proyecto porque (a) tiene
+GUI para demostrar el sistema en vivo, (b) cambiar modelos es trivial — útil para
 el estudio comparativo, (c) cero coste, cero dependencias de red.
 
 ### 5.2. ¿Necesitamos un modelo grande o uno pequeño basta?
@@ -140,13 +140,10 @@ el estudio comparativo, (c) cero coste, cero dependencias de red.
 [experiments/model_comparison.py](experiments/model_comparison.py) la responde
 empíricamente ejecutando el mismo solver con varios modelos:
 
-| Modelo | Parámetros | RAM (Q4) | Velocidad | Calidad esperada |
+| Modelo | Parámetros | RAM (Q4_K_M) | Velocidad | Calidad esperada |
 |---|---|---|---|---|
-| Llama 3.2 **1B** | 1.2 B | ~1.5 GB | Muy rápido | Suficiente para tareas fáciles |
-| Llama 3.2 **3B** | 3.2 B | ~2.5 GB | Rápido | Buen punto medio |
-| Phi-3 Mini | 3.8 B | ~2.8 GB | Rápido | Fuerte en razonamiento |
-| Qwen 2.5 **7B** | 7.6 B | ~5.0 GB | Medio | Excelente seguimiento de instrucciones |
-| Mistral 7B | 7.2 B | ~5.0 GB | Medio | Bueno (algo antiguo) |
+| Llama 3.2 **3B** Instruct | 3.2 B | ~2.5 GB | Rápido | Buen punto medio |
+| Qwen3 **8B** | 8.2 B | ~5.5 GB | Medio | Excelente seguimiento de instrucciones |
 
 **Hipótesis a contrastar:**
 - H1: A mayor tamaño, mayor HCR (tasa de cumplimiento de restricciones duras).
@@ -162,25 +159,32 @@ en la memoria.
 
 ## 6. Instalación
 
-### 6.1. macOS
+### 6.1. macOS (backend usado en los experimentos: LM Studio)
 
 ```bash
 # 1. LM Studio
-#    Descargar desde https://lmstudio.ai/ y arrastrar a /Applications.
+brew install --cask lm-studio    # o descargar desde https://lmstudio.ai/
 
-# 2. Dentro de LM Studio:
-#    - Pestaña "Discover" → buscar "Llama 3.2 3B Instruct" → Download.
-#    - Pestaña "Developer" → seleccionar el modelo → "Start Server".
-#    - Verificar que escucha en http://localhost:1234.
+# 2. Descargar los modelos usados en los experimentos:
+#    - GUI: pestaña "Discover" → "Llama 3.2 3B Instruct" (y 1B / Qwen3 8B
+#      para la comparativa de modelos) → Download.
+#    - CLI: lms get <modelo>
 
-# 3. Entorno Python
+# 3. Arrancar el servidor (GUI: pestaña "Developer" → Start Server, o CLI):
+~/.lmstudio/bin/lms server start --port 1234
+
+# 4. Entorno Python
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# 4. Probar
+# 5. Probar
 python -m src.main --instance data/example.json
 ```
+
+> Alternativa con Ollama: `brew install ollama && ollama serve`, descargar con
+> `ollama pull llama3.2:3b`, y usar los identificadores `ollama/...` en los
+> YAML de `configs/`. La capa LiteLLM soporta ambos backends sin tocar código.
 
 ### 6.2. Windows
 
@@ -284,8 +288,10 @@ violaciones (si las hay).
 
 ### 8.2. Benchmark comparativo de solvers
 
-Ejecuta los 9 solvers (naive, generate-and-test, beam k=2/4/8, self-refine,
-beam con repair, ToT, **simulated annealing**) sobre las 30 instancias × 3 semillas:
+Ejecuta las 11 configuraciones (naive, generate-and-test, beam k=2/4/8, la
+ablación de repair con 0/1 intentos, self-refine, beam con repair completo, ToT,
+**simulated annealing**) sobre las 30 instancias (1 semilla con caché; la
+variabilidad entre ejecuciones se mide aparte con Monte Carlo):
 
 ```bash
 python -m experiments.run_benchmark --config configs/experiments.yaml
@@ -301,18 +307,18 @@ Genera:
 ### 8.3. Monte Carlo (componente de simulación)
 
 ```bash
-python -m experiments.monte_carlo --n-trials 20 --limit 5
+python -m experiments.monte_carlo --instances data/benchmark_mc.jsonl \
+    --n-trials 15 --limit 6
 ```
 
 Genera distribuciones de utilidad por instancia, IC al 95%, boxplots e histogramas.
 
-### 8.4. Comparativa de modelos (la pregunta de la profesora)
+### 8.4. Comparativa de modelos (¿grande o pequeño?)
 
 ```bash
-# Para cada modelo: cargarlo en LM Studio y luego:
-python -m experiments.model_comparison --model tiny_1b
+# Para cada modelo (LM Studio lo carga automáticamente, JIT):
 python -m experiments.model_comparison --model small_3b
-python -m experiments.model_comparison --model medium_7b
+python -m experiments.model_comparison --model large_8b
 
 # Análisis final + gráficos:
 python -m experiments.model_comparison --analyze
@@ -361,7 +367,8 @@ parejas de configuraciones para argumentar significancia en la memoria.
 - **Caché de LLM**: todas las llamadas se cachean en `.cache/llm/` con
   diskcache. Misma entrada → misma salida → resultados idénticos entre runs.
 - **Semillas**: SA usa `random.Random(seed=42)` explícitamente. El benchmark
-  ejecuta 3 semillas por instancia para significancia.
+  usa 1 semilla con caché; la variabilidad entre ejecuciones se caracteriza
+  con el estudio Monte Carlo (15 réplicas × 6 instancias, sin caché).
 - **Versiones**: `requirements.txt` fija mínimos. Python 3.10+.
 - **Subiendo `.cache/llm/`** al repo, cualquiera puede reproducir los
   experimentos offline sin tener el modelo cargado.
@@ -398,4 +405,3 @@ MIT.
 - Madaan, A. et al. (2023). *Self-Refine: Iterative Refinement with Self-Feedback.* NeurIPS.
 - Yao, S. et al. (2023). *Tree of Thoughts: Deliberate Problem Solving with Large Language Models.* NeurIPS.
 - Russell, S. & Norvig, P. (2021). *Artificial Intelligence: A Modern Approach.* Capítulos sobre CSP y búsqueda local.
-# proyecto-finalAI

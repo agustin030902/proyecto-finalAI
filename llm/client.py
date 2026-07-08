@@ -1,7 +1,7 @@
 """Cliente LLM agnóstico al proveedor con LiteLLM + caché en disco + reintentos.
 
 Soporta cualquier modelo expuesto por LiteLLM. Ejemplos:
-    lm_studio/llama-3.2-3b-instruct           (recomendado, profesora pide LM Studio)
+    lm_studio/llama-3.2-3b-instruct           (backend principal del proyecto)
     openai/llama-3.2-3b-instruct              (alias OpenAI-compatible, también vale para LM Studio)
     ollama/llama3.2:3b
     groq/llama-3.3-70b-versatile
@@ -52,11 +52,14 @@ class LLMClient:
     """Wrapper unificado sobre LiteLLM.
 
     Args:
-        model:       identificador del modelo en formato LiteLLM.
-        temperature: temperatura de sampling.
-        use_cache:   cachear respuestas en disco para reproducibilidad.
-        api_base:    URL base; se infiere automáticamente según el prefijo del modelo.
-        max_tokens:  límite de tokens de respuesta.
+        model:         identificador del modelo en formato LiteLLM.
+        temperature:   temperatura de sampling.
+        use_cache:     cachear respuestas en disco para reproducibilidad.
+        api_base:      URL base; se infiere automáticamente según el prefijo del modelo.
+        max_tokens:    límite de tokens de respuesta.
+        prompt_suffix: texto añadido al último mensaje de usuario en cada llamada.
+                       Útil para soft-switches de modelos razonadores
+                       (p.ej. " /no_think" desactiva el thinking de Qwen3).
     """
 
     def __init__(
@@ -66,11 +69,13 @@ class LLMClient:
         use_cache: bool = True,
         api_base: str | None = None,
         max_tokens: int = 512,
+        prompt_suffix: str = "",
     ) -> None:
         self.model = model
         self.temperature = temperature
         self.use_cache = use_cache
         self.max_tokens = max_tokens
+        self.prompt_suffix = prompt_suffix
         self.api_base = api_base or self._infer_api_base(model)
         self._calls = 0
         self._cache_hits = 0
@@ -110,6 +115,12 @@ class LLMClient:
 
     def chat(self, messages: list[dict], **kwargs: Any) -> str:
         self._calls += 1
+        if self.prompt_suffix:
+            messages = [dict(m) for m in messages]
+            for m in reversed(messages):
+                if m.get("role") == "user":
+                    m["content"] = f"{m['content']}{self.prompt_suffix}"
+                    break
         key = _make_key(
             self.model,
             messages,

@@ -7,6 +7,3 @@ venv/
 .pytest_cache/
 .mypy_cache/
 .DS_Store
-experiments/results/*.png
-experiments/results/*.csv
-!experiments/results/.gitkeep

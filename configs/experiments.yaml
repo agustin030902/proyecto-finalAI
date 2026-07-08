@@ -10,7 +10,8 @@ llm:
 
 dataset: data/benchmark.jsonl
 output_dir: experiments/results
-n_seeds: 3              # ejecuciones por instancia para significancia estadística
+n_seeds: 1              # 1 semilla con caché; la variabilidad entre ejecuciones
+                        # se caracteriza por separado en experiments/monte_carlo.py
 
 configurations:
   - name: baseline_naive
@@ -27,7 +28,21 @@ configurations:
     max_iter: 5
     threshold: 0.85
 
-  - name: beam_k4
+  - name: beam_k4_norepair      # Q4: repair_attempts = 0
+    type: beam
+    beam_width: 4
+    max_iter: 5
+    threshold: 0.85
+    repair_attempts: 0
+
+  - name: beam_k4_repair1       # Q4: repair_attempts = 1
+    type: beam
+    beam_width: 4
+    max_iter: 5
+    threshold: 0.85
+    repair_attempts: 1
+
+  - name: beam_k4               # repair_attempts = 2 (por defecto)
     type: beam
     beam_width: 4
     max_iter: 5

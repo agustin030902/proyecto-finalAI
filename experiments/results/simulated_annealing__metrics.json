@@ -1,0 +1,10 @@
+{
+  "HCR": 0.9333333333333333,
+  "SCS": 0.8928571428571429,
+  "U_total": 0.8416666666666667,
+  "DivIndex": 0.9428702152644433,
+  "avg_iter": 6.9,
+  "config": "simulated_annealing",
+  "llm_calls": 4426,
+  "cache_hits": 2027
+}

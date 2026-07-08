@@ -1,17 +1,20 @@
 # Estudio comparativo de MODELOS (mismo solver, distintos LLMs).
 #
-# Responde la pregunta de investigación de la profesora:
+# Responde la pregunta de investigación Q2:
 #   "¿Necesitamos un modelo grande o uno pequeño es suficiente?"
 #
-# Para ejecutarlo necesitas tener los modelos descargados en LM Studio
-# y cargados secuencialmente (LM Studio sólo sirve uno a la vez por defecto;
-# basta con cambiar el modelo cargado entre runs, o usar dos puertos).
+# Backend: LM Studio local (endpoint OpenAI-compatible en localhost:1234).
+# Descargar los modelos antes de ejecutar (lms get <modelo> o GUI Discover):
+#   llama-3.2-3b-instruct, qwen3-8b
+# LM Studio carga cada modelo automáticamente (JIT) cuando se le pide.
 
 llm:
   # Parámetros compartidos por todos los modelos (la única variable es el modelo)
   temperature_gen: 0.9
   temperature_judge: 0.0
-  use_cache: true
+  # Caché desactivada: la latencia por modelo es una métrica de este estudio y
+  # la caché compartida con otros experimentos la distorsionaría (llamadas a 0s).
+  use_cache: false
 
 solver:
   # Solver fijo para que la única variable sea el modelo
@@ -23,28 +26,22 @@ solver:
 
 dataset: data/benchmark.jsonl
 output_dir: experiments/results/model_comparison
-n_seeds: 3
+n_seeds: 1
 
-# Lista de modelos a comparar. Identificadores tal como aparecen en LM Studio.
-# Cargar uno a la vez en LM Studio y ejecutar el script — registra cada uno
-# y al final compara distribuciones de utilidad, HCR y latencia.
+# Lista de modelos a comparar (identificadores tal como los muestra `lms ls`).
+# El script registra cada uno y al final compara distribuciones de
+# utilidad, HCR y latencia.
 models:
-  - name: tiny_1b
-    id: lm_studio/llama-3.2-1b-instruct
-    approx_params_b: 1.2
-    approx_ram_gb: 1.5
-
   - name: small_3b
     id: lm_studio/llama-3.2-3b-instruct
     approx_params_b: 3.2
     approx_ram_gb: 2.5
 
-  - name: medium_7b
-    id: lm_studio/qwen2.5-7b-instruct
-    approx_params_b: 7.6
-    approx_ram_gb: 5.0
-
-  - name: phi3_mini
-    id: lm_studio/phi-3-mini-4k-instruct
-    approx_params_b: 3.8
-    approx_ram_gb: 2.8
+  - name: large_8b
+    id: lm_studio/qwen3-8b
+    approx_params_b: 8.2
+    approx_ram_gb: 5.5
+    # Qwen3 es un modelo razonador: sin esto el "thinking" consume todo el
+    # presupuesto de tokens. El soft-switch /no_think lo desactiva y hace la
+    # comparación justa (mismo max_tokens efectivo que los demás modelos).
+    prompt_suffix: " /no_think"

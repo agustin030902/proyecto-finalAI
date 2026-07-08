@@ -12,7 +12,6 @@
 
 | Aspecto | Valor |
 |---|---|
-| Origen | **Generado por la autora** (no existe benchmark público equivalente) |
 | Formato | JSONL — un JSON por línea |
 | Ficheros | [`data/benchmark.jsonl`](../data/benchmark.jsonl) (30 semillas) + [`data/benchmark_full.jsonl`](../data/benchmark_full.jsonl) (150 variantes) |
 | Cobertura | 3 niveles de dificultad × 10 plantillas × 5 variaciones = 150 instancias |
@@ -46,7 +45,7 @@ y se diseñaron a mano siguiendo un protocolo de **balanceo por dificultad** y
      (200-550 chars), 4 restricciones blandas con conflictos entre ellas
      (p.ej. "ser persuasivo pero no agresivo").
 3. **Verificación manual** de que cada instancia es **satisfacible**: para cada
-   una, la autora escribió un ejemplo de mensaje que cumple todas las
+   una, el autor escribió un ejemplo de mensaje que cumple todas las
    restricciones. Si no era posible, se relajaron parámetros.
 
 ### 2.2. Expansión automática a 150 instancias
@@ -154,7 +153,7 @@ Este es exactamente el rol que el PDF asigna al LLM
 
 ### 4.1. Satisfacibilidad
 
-Para cada instancia, la autora verificó manualmente que existe al menos un
+Para cada instancia, el autor verificó manualmente que existe al menos un
 mensaje válido que cumple todas las restricciones. Estas referencias se
 encuentran como comentarios en el código fuente de la generación.
 
@@ -199,7 +198,7 @@ débiles (naive zero-shot).
 |---|---|
 | Solo español | Por scope del proyecto; el código soporta cualquier idioma vía `hard.language` |
 | No hay gold labels (mensajes "correctos") | El judge LLM cumple ese rol, asumiendo el sesgo de la sección 8.1 del informe |
-| 30 plantillas, no millones | Suficiente para significancia estadística con Wilcoxon (n=30 × 3 seeds = 90) |
+| 30 plantillas, no millones | Suficiente para significancia estadística con Wilcoxon pareado (n=30 instancias); la variabilidad entre ejecuciones se caracteriza aparte con Monte Carlo (15 réplicas × 6 instancias, `data/benchmark_mc.jsonl`) |
 | Diseñado por una sola persona | Sin acuerdo inter-anotador; sesgo cultural posible |
 
 ---

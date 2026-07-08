@@ -1,0 +1,10 @@
+{
+  "HCR": 0.7,
+  "SCS": 0.8869047619047619,
+  "U_total": 0.6368333333333334,
+  "DivIndex": 0.9611229154844557,
+  "avg_iter": 2.4,
+  "config": "beam_k4_repair1",
+  "llm_calls": 686,
+  "cache_hits": 637
+}

@@ -1,0 +1,10 @@
+{
+  "HCR": 0.03333333333333333,
+  "SCS": 0.925,
+  "U_total": 0.030333333333333337,
+  "DivIndex": 0.9746668853388616,
+  "avg_iter": 1,
+  "config": "baseline_naive",
+  "llm_calls": 31,
+  "cache_hits": 0
+}

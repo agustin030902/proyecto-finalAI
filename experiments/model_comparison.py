@@ -1,4 +1,4 @@
-"""Comparación de MODELOS de distinto tamaño (la pregunta de la profesora).
+"""Comparación de MODELOS de distinto tamaño (pregunta de investigación Q2).
 
 Pregunta de investigación:
     ¿Necesitamos un modelo grande, o uno pequeño basta?
@@ -12,14 +12,11 @@ Procedimiento experimental:
        producir la tabla comparativa y los gráficos del informe.
 
 Uso típico:
-    # Cargar Llama 1B en LM Studio, luego:
-    python -m experiments.model_comparison --model tiny_1b
-
-    # Cargar Llama 3B en LM Studio, luego:
+    # Con Llama 3.2 3B disponible en LM Studio:
     python -m experiments.model_comparison --model small_3b
 
-    # Cargar Qwen 7B en LM Studio, luego:
-    python -m experiments.model_comparison --model medium_7b
+    # Con Qwen3 8B disponible en LM Studio:
+    python -m experiments.model_comparison --model large_8b
 
     # Cuando hayas ejecutado todos los modelos:
     python -m experiments.model_comparison --analyze
@@ -65,15 +62,18 @@ def run_single_model(cfg: dict, model_entry: dict, limit: int, log) -> Path:
     log.info("=== Modelo: %s (%s) ===", model_name, model_id)
 
     llm_cfg = cfg.get("llm", {})
+    suffix = model_entry.get("prompt_suffix", "")
     gen_llm = LLMClient(
         model=model_id,
         temperature=llm_cfg.get("temperature_gen", 0.9),
         use_cache=llm_cfg.get("use_cache", True),
+        prompt_suffix=suffix,
     )
     judge_llm = LLMClient(
         model=model_id,
         temperature=llm_cfg.get("temperature_judge", 0.0),
         use_cache=llm_cfg.get("use_cache", True),
+        prompt_suffix=suffix,
     )
     solver = build_solver(cfg["solver"], gen_llm, judge_llm)
 
